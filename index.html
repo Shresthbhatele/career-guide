@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareerCompass — Find Your Path</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --gold: #d4a843;
+    --gold-light: #f0c96a;
+    --gold-dim: rgba(212,168,67,0.12);
+    --text: #e8e4dc;
+    --muted: #7a7a90;
+    --accent: #6b5ce7;
+    --green: #3ecf8e;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(212,168,67,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212,168,67,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 500px; height: 500px; background: rgba(107,92,231,0.12); top: -100px; right: -100px; }
+  .orb-2 { width: 400px; height: 400px; background: rgba(212,168,67,0.08); bottom: 0; left: -80px; animation-delay: -6s; }
+
+  @keyframes drift { to { transform: translate(30px, 20px); } }
+
+  /* ── SCREEN WRAPPER ── */
+  .screen { display: none; position: relative; z-index: 1; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; animation: fadeUp 0.5s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── INTRO SCREEN ── */
+  .intro-wrap { text-align: center; max-width: 680px; }
+
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 36px;
+  }
+  .logo-badge span { font-size: 16px; }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -1px;
+    margin-bottom: 20px;
+  }
+
+  h1 em {
+    font-style: italic;
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .intro-sub {
+    font-size: 1.05rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto 44px;
+  }
+
+  .stats-row {
+    display: flex; gap: 32px; justify-content: center;
+    margin-bottom: 44px;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--gold); }
+  .stat-lbl { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+
+  /* ── BUTTONS ── */
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, var(--gold), #b8891f);
+    color: #0a0a0f;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 1rem;
+    border: none; cursor: pointer;
+    padding: 16px 40px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover::after { opacity: 0.1; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(212,168,67,0.3); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    padding: 12px 28px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    margin-top: 14px;
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* ── QUESTION SCREEN ── */
+  .quiz-shell {
+    width: 100%; max-width: 760px;
+  }
+
+  .quiz-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 44px;
+  }
+
+  .step-label {
+    font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); font-weight: 500;
+  }
+
+  .progress-track {
+    flex: 1; height: 2px; background: var(--border);
+    margin: 0 20px; border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .step-count { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+
+  /* Question card */
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 44px;
+    position: relative;
+    overflow: hidden;
+  }
+  .q-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--accent));
+  }
+
+  .q-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--border);
+    position: absolute;
+    top: 16px; right: 32px;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .q-category {
+    font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 12px; font-weight: 500;
+  }
+
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 36px;
+    max-width: 560px;
+  }
+
+  /* Options grid */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .option-btn {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+  }
+  .option-btn:hover {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+    transform: translateX(4px);
+  }
+  .option-btn.selected {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+  }
+  .option-btn.selected .opt-radio { background: var(--gold); border-color: var(--gold); }
+  .option-btn.selected .opt-radio::after { opacity: 1; }
+
+  .opt-radio {
+    width: 18px; height: 18px; flex-shrink: 0;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    position: relative; transition: all 0.2s;
+  }
+  .opt-radio::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px; height: 8px;
+    background: var(--bg);
+    border-radius: 50%;
+    opacity: 0; transition: opacity 0.2s;
+  }
+
+  .opt-label {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* Nav row */
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 32px;
+  }
+
+  .btn-nav {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 11px 24px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .btn-nav:hover { border-color: var(--text); color: var(--text); }
+  .btn-nav.next {
+    background: linear-gradient(135deg, var(--gold), #b8891f);
+    border-color: transparent;
+    color: #0a0a0f;
+    font-weight: 500;
+  }
+  .btn-nav.next:hover { box-shadow: 0 8px 28px rgba(212,168,67,0.3); transform: translateY(-1px); }
+  .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+  /* ── RESULTS SCREEN ── */
+  .result-wrap { max-width: 780px; width: 100%; }
+
+  .result-header { text-align: center; margin-bottom: 48px; }
+
+  .result-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(62,207,142,0.1);
+    border: 1px solid rgba(62,207,142,0.3);
+    color: var(--green);
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .result-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .result-sub { color: var(--muted); font-size: 1rem; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+  /* Career cards */
+  .careers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .career-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .career-card:hover { transform: translateY(-4px); border-color: var(--gold); }
+  .career-card.top-pick { border-color: var(--gold); }
+  .career-card.top-pick::before {
+    content: '★ TOP PICK';
+    position: absolute; top: 0; right: 0;
+    background: var(--gold);
+    color: #0a0a0f;
+    font-size: 9px; letter-spacing: 1.5px;
+    padding: 4px 10px;
+    border-bottom-left-radius: 8px;
+    font-weight: 500;
+  }
+
+  .career-icon { font-size: 2.2rem; margin-bottom: 14px; }
+  .career-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem; font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .career-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.55; margin-bottom: 16px; }
+
+  .match-bar-wrap { margin-top: auto; }
+  .match-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.5px; }
+  .match-bar { height: 3px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .match-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 3px;
+    animation: growBar 1s ease forwards;
+    transform-origin: left;
+  }
+  @keyframes growBar { from { width: 0 !important; } }
+
+  /* Summary panel */
+  .summary-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+  }
+  .summary-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+  .summary-item { }
+  .summary-key { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .summary-val { font-size: 0.9rem; color: var(--gold); font-weight: 500; }
+
+  .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes popIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  .career-card { animation: popIn 0.4s ease both; }
+  .career-card:nth-child(1) { animation-delay: 0.05s; }
+  .career-card:nth-child(2) { animation-delay: 0.1s; }
+  .career-card:nth-child(3) { animation-delay: 0.15s; }
+  .career-card:nth-child(4) { animation-delay: 0.2s; }
+  .career-card:nth-child(5) { animation-delay: 0.25s; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .q-card { padding: 28px 22px; }
+    .q-text { font-size: 1.3rem; }
+    .stats-row { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- ══════════════ INTRO ══════════════ -->
+<div class="screen active" id="screen-intro">
+  <div class="intro-wrap">
+    <div class="logo-badge"><span>🧭</span> CareerCompass</div>
+    <h1>Discover Your <em>Ideal</em> Career Path</h1>
+    <p class="intro-sub">Answer 5 quick questions about your background and interests. We'll match you with the careers where you're most likely to thrive.</p>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-num">5</div><div class="stat-lbl">Questions</div></div>
+      <div class="stat"><div class="stat-num">2 min</div><div class="stat-lbl">Duration</div></div>
+      <div class="stat"><div class="stat-num">20+</div><div class="stat-lbl">Careers</div></div>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">Begin Assessment →</button>
+  </div>
+</div>
+
+<!-- ══════════════ QUIZ ══════════════ -->
+<div class="screen" id="screen-quiz">
+  <div class="quiz-shell">
+    <div class="quiz-header">
+      <span class="step-label" id="step-label">Question 1</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <span class="step-count" id="step-count">1 / 5</span>
+    </div>
+
+    <div class="q-card">
+      <div class="q-number" id="q-number">01</div>
+      <div class="q-category" id="q-category">QUALIFICATION</div>
+      <div class="q-text" id="q-text">What is your highest qualification?</div>
+      <div class="options-grid" id="options-grid"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" id="btn-back" onclick="prevQ()">← Back</button>
+      <button class="btn-nav next" id="btn-next" onclick="nextQ()" disabled>Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ RESULTS ══════════════ -->
+<div class="screen" id="screen-result">
+  <div class="result-wrap">
+    <div class="result-header">
+      <div class="result-badge">✓ Analysis Complete</div>
+      <div class="result-title" id="result-title">Your Career Matches</div>
+      <p class="result-sub" id="result-sub">Based on your profile, here are the best-fit career paths for you.</p>
+    </div>
+
+    <div class="summary-panel">
+      <div class="summary-title">Your Profile Summary</div>
+      <div class="summary-grid" id="summary-grid"></div>
+    </div>
+
+    <div class="careers-grid" id="careers-grid"></div>
+
+    <div class="result-actions">
+      <button class="btn-primary" onclick="retake()">Retake Quiz</button>
+      <button class="btn-ghost" onclick="window.print()">🖨 Print Results</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    category: "QUALIFICATION",
+    text: "What is your highest qualification?",
+    key: "qualification",
+    options: [
+      { label: "12th — Science", value: "12sci" },
+      { label: "12th — Commerce", value: "12com" },
+      { label: "12th — Arts", value: "12arts" },
+      { label: "Diploma", value: "diploma" },
+      { label: "Graduate (Degree)", value: "graduate" },
+    ]
+  },
+  {
+    category: "INTEREST",
+    text: "Which area interests you the most?",
+    key: "interest",
+    options: [
+      { label: "Technology & Computers", value: "tech" },
+      { label: "Healthcare & Medicine", value: "health" },
+      { label: "Business & Finance", value: "business" },
+      { label: "Government & Public Service", value: "govt" },
+      { label: "Creative Arts & Media", value: "creative" },
+    ]
+  },
+  {
+    category: "WORK STYLE",
+    text: "How do you prefer to work?",
+    key: "style",
+    options: [
+      { label: "Solving Complex Problems", value: "problem" },
+      { label: "Helping & Caring for People", value: "helping" },
+      { label: "Managing & Leading Teams", value: "managing" },
+      { label: "Creative Thinking & Design", value: "creative" },
+      { label: "Practical Hands-on Work", value: "handson" },
+    ]
+  },
+  {
+    category: "WORK ENVIRONMENT",
+    text: "What environment suits you best?",
+    key: "environment",
+    options: [
+      { label: "Office / Corporate", value: "office" },
+      { label: "Hospital / Clinic", value: "hospital" },
+      { label: "Factory / Workshop", value: "factory" },
+      { label: "Field / Outdoor", value: "field" },
+      { label: "Remote / Work from Home", value: "remote" },
+    ]
+  },
+  {
+    category: "CAREER GOAL",
+    text: "What matters most to you in a career?",
+    key: "goal",
+    options: [
+      { label: "High Salary & Wealth", value: "salary" },
+      { label: "Job Security & Stability", value: "security" },
+      { label: "Social Impact & Service", value: "impact" },
+      { label: "Leadership & Authority", value: "leadership" },
+      { label: "Innovation & Research", value: "innovation" },
+    ]
+  }
+];
+
+// Career database
+const careerDB = [
+  {
+    name: "Software Engineer", icon: "💻",
+    desc: "Build apps, websites, and systems that power the modern world.",
+    tags: { qualification: ["12sci","diploma","graduate"], interest: ["tech"], style: ["problem","creative"], environment: ["office","remote"], goal: ["salary","innovation"] }
+  },
+  {
+    name: "Data Scientist", icon: "📊",
+    desc: "Analyse large datasets to uncover business and scientific insights.",
+    tags: { qualification: ["graduate"], interest: ["tech","business"], style: ["problem"], environment: ["office","remote"], goal: ["salary","innovation"] }
+  },
+  {
+    name: "Doctor / Physician", icon: "🩺",
+    desc: "Diagnose and treat illness, making a direct impact on patient lives.",
+    tags: { qualification: ["graduate"], interest: ["health"], style: ["helping","problem"], environment: ["hospital"], goal: ["impact","salary"] }
+  },
+  {
+    name: "Nurse / Healthcare Worker", icon: "💉",
+    desc: "Provide frontline care and support to patients in clinical settings.",
+    tags: { qualification: ["diploma","graduate"], interest: ["health"], style: ["helping","handson"], environment: ["hospital"], goal: ["impact","security"] }
+  },
+  {
+    name: "Chartered Accountant", icon: "📑",
+    desc: "Manage finances, audits, and taxation for businesses and individuals.",
+    tags: { qualification: ["12com","graduate"], interest: ["business"], style: ["problem","managing"], environment: ["office"], goal: ["salary","security"] }
+  },
+  {
+    name: "IAS / Civil Services", icon: "🏛️",
+    desc: "Serve the nation by administering public policy at the highest level.",
+    tags: { qualification: ["graduate"], interest: ["govt"], style: ["managing","helping"], environment: ["office","field"], goal: ["leadership","impact","security"] }
+  },
+  {
+    name: "Graphic / UX Designer", icon: "🎨",
+    desc: "Craft visual experiences that communicate, delight, and persuade.",
+    tags: { qualification: ["12arts","diploma","graduate"], interest: ["creative","tech"], style: ["creative"], environment: ["office","remote"], goal: ["innovation","salary"] }
+  },
+  {
+    name: "Mechanical Engineer", icon: "⚙️",
+    desc: "Design and build machines, engines, and industrial systems.",
+    tags: { qualification: ["diploma","graduate","12sci"], interest: ["tech"], style: ["problem","handson"], environment: ["factory","office"], goal: ["salary","innovation"] }
+  },
+  {
+    name: "Journalist / Content Creator", icon: "📰",
+    desc: "Tell stories that inform, inspire, and influence public opinion.",
+    tags: { qualification: ["12arts","graduate"], interest: ["creative","govt"], style: ["creative","helping"], environment: ["field","remote"], goal: ["impact","innovation"] }
+  },
+  {
+    name: "Entrepreneur / Startup Founder", icon: "🚀",
+    desc: "Build businesses from scratch and disrupt existing industries.",
+    tags: { qualification: ["12com","diploma","graduate"], interest: ["business","tech"], style: ["managing","creative","problem"], environment: ["office","remote"], goal: ["salary","leadership","innovation"] }
+  },
+  {
+    name: "Teacher / Educator", icon: "📚",
+    desc: "Shape the next generation through knowledge and mentorship.",
+    tags: { qualification: ["graduate"], interest: ["govt","creative"], style: ["helping","managing"], environment: ["office"], goal: ["impact","security"] }
+  },
+  {
+    name: "Police / Defence Officer", icon: "🛡️",
+    desc: "Protect communities and maintain law, order, and national security.",
+    tags: { qualification: ["12sci","12com","12arts","graduate"], interest: ["govt"], style: ["managing","handson"], environment: ["field"], goal: ["security","leadership","impact"] }
+  },
+  {
+    name: "Pharmacist", icon: "💊",
+    desc: "Dispense medicines and advise patients on safe drug use.",
+    tags: { qualification: ["diploma","graduate"], interest: ["health"], style: ["helping","problem"], environment: ["hospital","office"], goal: ["security","salary"] }
+  },
+  {
+    name: "Financial Analyst", icon: "📈",
+    desc: "Evaluate investments and guide strategic financial decisions.",
+    tags: { qualification: ["12com","graduate"], interest: ["business"], style: ["problem"], environment: ["office","remote"], goal: ["salary","leadership"] }
+  },
+  {
+    name: "Architect", icon: "🏗️",
+    desc: "Design functional, beautiful buildings and urban spaces.",
+    tags: { qualification: ["graduate"], interest: ["creative","tech"], style: ["creative","problem"], environment: ["office","field"], goal: ["salary","innovation"] }
+  },
+  {
+    name: "Cybersecurity Analyst", icon: "🔐",
+    desc: "Protect digital systems from hackers and data breaches.",
+    tags: { qualification: ["diploma","graduate"], interest: ["tech"], style: ["problem"], environment: ["office","remote"], goal: ["salary","innovation","security"] }
+  },
+  {
+    name: "Agricultural Officer / Farmer", icon: "🌾",
+    desc: "Advance farming techniques and support rural livelihoods.",
+    tags: { qualification: ["12sci","diploma","graduate"], interest: ["govt","health"], style: ["handson","helping"], environment: ["field"], goal: ["impact","security"] }
+  },
+  {
+    name: "Event Manager", icon: "🎉",
+    desc: "Plan and execute memorable events from weddings to conferences.",
+    tags: { qualification: ["12com","12arts","graduate"], interest: ["creative","business"], style: ["managing","creative"], environment: ["field","office"], goal: ["salary","leadership"] }
+  },
+  {
+    name: "Psychologist / Counsellor", icon: "🧠",
+    desc: "Support mental health and help people navigate life's challenges.",
+    tags: { qualification: ["graduate"], interest: ["health"], style: ["helping"], environment: ["office","hospital"], goal: ["impact","security"] }
+  },
+  {
+    name: "AI / ML Engineer", icon: "🤖",
+    desc: "Build intelligent systems that learn, reason, and automate.",
+    tags: { qualification: ["graduate"], interest: ["tech"], style: ["problem","creative"], environment: ["office","remote"], goal: ["salary","innovation"] }
+  },
+];
+
+let current = 0;
+let answers = {};
+
+function startQuiz() {
+  document.getElementById('screen-intro').classList.remove('active');
+  document.getElementById('screen-quiz').classList.add('active');
+  current = 0; answers = {};
+  renderQ();
+}
+
+function renderQ() {
+  const q = questions[current];
+  document.getElementById('step-label').textContent = `Question ${current + 1}`;
+  document.getElementById('step-count').textContent = `${current + 1} / ${questions.length}`;
+  document.getElementById('progress-fill').style.width = `${((current) / questions.length) * 100}%`;
+  document.getElementById('q-number').textContent = String(current + 1).padStart(2, '0');
+  document.getElementById('q-category').textContent = q.category;
+  document.getElementById('q-text').textContent = q.text;
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn' + (answers[q.key] === opt.value ? ' selected' : '');
+    btn.innerHTML = `<div class="opt-radio"></div><span class="opt-label">${opt.label}</span>`;
+    btn.onclick = () => selectOpt(opt.value);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('btn-back').disabled = current === 0;
+  document.getElementById('btn-next').disabled = !answers[q.key];
+  document.getElementById('btn-next').textContent = current === questions.length - 1 ? 'See Results →' : 'Next →';
+}
+
+function selectOpt(val) {
+  answers[questions[current].key] = val;
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  document.getElementById('btn-next').disabled = false;
+}
+
+function nextQ() {
+  if (current < questions.length - 1) {
+    current++;
+    document.getElementById('screen-quiz').classList.remove('active');
+    setTimeout(() => {
+      renderQ();
+      document.getElementById('screen-quiz').classList.add('active');
+    }, 50);
+  } else {
+    showResults();
+  }
+}
+
+function prevQ() {
+  if (current > 0) {
+    current--;
+    renderQ();
+  }
+}
+
+// Scoring
+function scoreCareer(career) {
+  let score = 0;
+  let possible = 0;
+  Object.entries(career.tags).forEach(([key, values]) => {
+    possible++;
+    if (answers[key] && values.includes(answers[key])) score++;
+  });
+  return Math.round((score / possible) * 100);
+}
+
+function getAnswerLabel(key, value) {
+  const q = questions.find(q => q.key === key);
+  const opt = q?.options.find(o => o.value === value);
+  return opt?.label || value;
+}
+
+function showResults() {
+  document.getElementById('screen-quiz').classList.remove('active');
+  document.getElementById('screen-result').classList.add('active');
+  document.getElementById('progress-fill').style.width = '100%';
+
+  // Score all careers
+  const scored = careerDB.map(c => ({ ...c, score: scoreCareer(c) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+
+  // Summary grid
+  const sg = document.getElementById('summary-grid');
+  sg.innerHTML = '';
+  const labels = { qualification: 'Qualification', interest: 'Interest', style: 'Work Style', environment: 'Environment', goal: 'Career Goal' };
+  Object.entries(answers).forEach(([key, val]) => {
+    const div = document.createElement('div');
+    div.className = 'summary-item';
+    div.innerHTML = `<div class="summary-key">${labels[key]}</div><div class="summary-val">${getAnswerLabel(key, val)}</div>`;
+    sg.appendChild(div);
+  });
+
+  // Careers grid
+  const cg = document.getElementById('careers-grid');
+  cg.innerHTML = '';
+  scored.forEach((c, i) => {
+    const card = document.createElement('div');
+    card.className = 'career-card' + (i === 0 ? ' top-pick' : '');
+    card.innerHTML = `
+      <div class="career-icon">${c.icon}</div>
+      <div class="career-name">${c.name}</div>
+      <div class="career-desc">${c.desc}</div>
+      <div class="match-bar-wrap">
+        <div class="match-label"><span>Match</span><span>${c.score}%</span></div>
+        <div class="match-bar"><div class="match-fill" style="width:${c.score}%"></div></div>
+      </div>`;
+    cg.appendChild(card);
+  });
+
+  document.getElementById('result-title').textContent = `Your Top Career Matches`;
+  document.getElementById('result-sub').textContent = `We analysed your profile across ${Object.keys(answers).length} dimensions and found ${scored.length} strong fits — ranked by compatibility.`;
+}
+
+function retake() {
+  document.getElementById('screen-result').classList.remove('active');
+  current = 0; answers = {};
+  document.getElementById('screen-intro').classList.add('active');
+}
+</script>
+</body>
+</html>
